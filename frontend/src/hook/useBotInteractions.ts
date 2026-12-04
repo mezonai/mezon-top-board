@@ -13,10 +13,12 @@ import { safeConcatUrl, getUrlMedia } from '@app/utils/stringHelper';
 import { GetMezonAppDetailsResponse } from '@app/services/api/mezonApp/mezonApp.types';
 import { avatarBotDefault } from '@app/assets';
 import { ApiError } from '@app/types/API.types';
+import { useAppTranslation } from '@app/hook/useAppTranslation';
 
 export const useBotInteractions = (data: GetMezonAppDetailsResponse) => {
   const { t } = useTranslation(['components']);
   const { userInfo } = useSelector<RootState, IUserStore>((s) => s.user);
+  const { name: translatedName } = useAppTranslation(data);
 
   const isOwner = useMemo(() => {
     return !!(userInfo?.id && data?.owner?.id && userInfo.id === data.owner.id);
@@ -61,7 +63,7 @@ export const useBotInteractions = (data: GetMezonAppDetailsResponse) => {
   const handleShareSocial = (platform: 'facebook' | 'twitter' | 'linkedin') => {
     let url = '';
     const encodedUrl = encodeURIComponent(fullShareUrl);
-    const encodedText = encodeURIComponent(`${data.name} ${fullShareUrl}`);
+    const encodedText = encodeURIComponent(`${translatedName} ${fullShareUrl}`);
 
     switch (platform) {
       case 'facebook':
@@ -87,12 +89,12 @@ export const useBotInteractions = (data: GetMezonAppDetailsResponse) => {
 
     const payload = {
       id: data.mezonAppId,
-      name: data.name || 'Unknown',
+      name: translatedName || 'Unknown',
       avatar: data.featuredImage ? getUrlMedia(data.featuredImage) : avatarBotDefault
     };
 
     const dataBot = btoa(encodeURIComponent(JSON.stringify(payload)));
-    const chatUrl = `https://mezon.ai/chat/${data.mezonAppId}?data=${dataBot}`;
+    const chatUrl = `https://mezon.ai/chat/${data.mezonAppId}?data=${encodeURIComponent(dataBot)}`;
     
     window.open(chatUrl, '_blank');
   };
