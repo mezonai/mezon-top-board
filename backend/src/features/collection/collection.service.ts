@@ -7,6 +7,7 @@
 
 import { EntityManager, In } from "typeorm";
 
+import { AppStatus } from "@domain/common/enum/appStatus";
 import { Role } from "@domain/common/enum/role";
 import { Collection } from "@domain/entities";
 import { App } from "@domain/entities";
@@ -76,7 +77,7 @@ export class CollectionService {
         return { data: collections, total };
     }
 
-    async findOne(id: string, userId?: string): Promise<Collection> {
+    async findOne(id: string, userId?: string, role?: Role): Promise<Collection> {
         const collection = await this.collectionRepository.getRepository().findOne({
             where: { id },
             relations: [
@@ -98,6 +99,10 @@ export class CollectionService {
 
         if (collection.status === CollectionStatus.PRIVATE && collection.ownerId !== userId) {
             throw new NotFoundException("Collection not found");
+        }
+
+        if (collection.ownerId !== userId && role !== Role.ADMIN) {
+            collection.apps = collection.apps.filter(app => app.status === AppStatus.PUBLISHED);
         }
 
         return collection;
@@ -133,7 +138,7 @@ export class CollectionService {
             await this.setCollectionApps(id, appIds);
         }
 
-        return this.findOne(id, user.id);
+        return this.findOne(id, user.id, user.role);
     }
 
     async delete(id: string, user: User): Promise<void> {
@@ -154,7 +159,7 @@ export class CollectionService {
     }
 
     async searchCollections(query: SearchCollectionsDto) {
-        const qb = this.buildCollectionSearchQuery(query);
+        const qb = this.buildCollectionSearchQuery(query, AppStatus.PUBLISHED);
         qb.andWhere("collection.status = :status", { status: CollectionStatus.PUBLISHED });
         const [collections, total] = await qb.getManyAndCount();
         return { data: collections, total };
@@ -169,17 +174,23 @@ export class CollectionService {
         return { data: collections, total };
     }
 
-    private buildCollectionSearchQuery(query: SearchCollectionsDto) {
+    private buildCollectionSearchQuery(query: SearchCollectionsDto, appStatus?: AppStatus) {
         const { search, ownerId, pageNumber, pageSize } = query;
 
         const qb = this.collectionRepository
             .getRepository()
             .createQueryBuilder("collection")
             .leftJoinAndSelect("collection.owner", "owner")
-            .leftJoinAndSelect("collection.apps", "apps")
+            .leftJoinAndSelect("collection.apps", "apps",
+                appStatus === undefined ? undefined : "apps.status = :appStatus",
+                { appStatus }
+            )
             .loadRelationCountAndMap(
                 "collection.appCount",
-                "collection.apps"
+                "collection.apps",
+                "countedApp",
+                appStatus === undefined ? undefined : subQuery =>
+                    subQuery.andWhere("countedApp.status = :appStatus", { appStatus })
             );
 
         if (search) {

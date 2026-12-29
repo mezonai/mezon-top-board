@@ -97,7 +97,7 @@ export class CollectionController {
         @Req() req: Request & { user?: User }
     ) {
         const userId = req.user?.id;
-        const collection = await this.collectionService.findOne(id, userId);
+        const collection = await this.collectionService.findOne(id, userId, req.user?.role);
         return new Result({ data: collection });
     }
 
