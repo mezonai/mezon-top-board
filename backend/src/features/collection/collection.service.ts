@@ -228,9 +228,9 @@ export class CollectionService {
         });
         if (!collection) return;
 
-        const apps = await this.appRepository.find({
-            where: appIds.map(id => ({ id })),
-        });
+        const apps = appIds.length > 0
+            ? await this.appRepository.find({ where: { id: In(appIds) } })
+            : [];
 
         collection.apps = apps;
         await this.collectionRepository.getRepository().save(collection);
