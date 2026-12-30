@@ -13,7 +13,8 @@ import BotListItem from '@app/components/BotListItem/BotListItem';
 import CollectionModal from '@app/pages/AdminPage/AdminManageCollections/CollectionModal';
 import { GlassCard } from '@app/components/GlassCard/GlassCard';
 import { toast } from 'react-toastify';
-import useOwnershipCheck from '@app/hook/useOwnershipCheck';
+import { Role } from '@app/enums/role.enum';
+import { useAppSelector } from '@app/store/hook';
 import { cn } from '@app/utils/cn';
 
 const CollectionDetailPage = () => {
@@ -25,6 +26,7 @@ const CollectionDetailPage = () => {
     const { data, isLoading, error, refetch } = useGetCollectionQuery(collectionId!, {
         skip: !collectionId,
         refetchOnMountOrArgChange: true,
+        refetchOnFocus: !isEditModalOpen,
     });
 
     const [updateCollection, { isLoading: isUpdating }] = useUpdateCollectionMutation();
@@ -40,7 +42,8 @@ const CollectionDetailPage = () => {
         };
     }, [collection?.title]);
 
-    const { isOwner } = useOwnershipCheck();
+    const { id: userId, role } = useAppSelector(state => state.user.userInfo);
+    const isOwner = !!userId && userId === collection?.ownerId;
 
     // Redirect to 404 if not found or private and user not allowed
     if (!isLoading && (error || !collection)) {
@@ -48,7 +51,7 @@ const CollectionDetailPage = () => {
         return null;
     }
 
-    if (!isLoading && collection && collection.status === 'PRIVATE' && !isOwner(collection?.ownerId)) {
+    if (!isLoading && collection && collection.status === 'PRIVATE' && !isOwner && role !== Role.ADMIN) {
         navigate('/404', { replace: true });
         return null;
     }
@@ -108,7 +111,7 @@ const CollectionDetailPage = () => {
                                 )}>
                                     {collection.status}
                                 </span>
-                                {isOwner(collection?.ownerId) && (
+                                {isOwner && (
                                     <MtbButton
                                         icon={<EditOutlined />}
                                         variant="outlined"

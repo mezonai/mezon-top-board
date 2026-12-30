@@ -10,6 +10,7 @@ import MediaManagerModal from '@app/components/MediaManager/MediaManager';
 import MtbButton from '@app/mtb-ui/Button';
 import { EditOutlined } from '@ant-design/icons';
 import TableImage from '@app/components/TableImage/TableImage';
+import { AppStatus } from '@app/enums/AppStatus.enum';
 import { CropImageShape } from '@app/enums/CropImage.enum';
 
 interface CollectionFormValues {
@@ -47,7 +48,7 @@ const CollectionModal = ({ open, onClose, onSubmit, initialValues, isLoading, ow
 
     const appOptions = useMemo(() => {
         const apps = appsData?.data ?? [];
-        return apps.map((app) => ({
+        return apps.filter(app => app.status === AppStatus.PUBLISHED).map((app) => ({
             label: getAppTranslation(app, 'en').name,
             value: app.id,
         }));
@@ -143,6 +144,10 @@ const CollectionModal = ({ open, onClose, onSubmit, initialValues, isLoading, ow
                                     onChange={(val) => field.onChange(val)}
                                     value={field.value}
                                     options={appOptions}
+                                    labelRender={({ value, label }) => {
+                                        const linked = initialValues?.apps?.find(app => app.id === value);
+                                        return label ?? (linked ? getAppTranslation(linked, 'en').name : value);
+                                    }}
                                     allowClear
                                 />
                             )}

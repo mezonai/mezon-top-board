@@ -36,7 +36,7 @@ export class CollectionService {
         const { appIds, ...collectionData } = dto;
 
         if (appIds && appIds.length > 0) {
-            await this.validateAppOwnership(appIds, userId);
+            await this.validateAppSelection(appIds, userId);
         }
 
         const collection = await this.collectionRepository.create({
@@ -97,11 +97,10 @@ export class CollectionService {
             throw new NotFoundException("Collection not found");
         }
 
-        if (collection.status === CollectionStatus.PRIVATE && collection.ownerId !== userId) {
-            throw new NotFoundException("Collection not found");
-        }
-
         if (collection.ownerId !== userId && role !== Role.ADMIN) {
+            if (collection.status === CollectionStatus.PRIVATE) {
+                throw new NotFoundException("Collection not found");
+            }
             collection.apps = collection.apps.filter(app => app.status === AppStatus.PUBLISHED);
         }
 
@@ -115,7 +114,7 @@ export class CollectionService {
     ): Promise<Collection> {
         const collection = await this.collectionRepository.findOne({
             where: { id },
-            relations: ["owner"],
+            relations: ["apps"],
         });
 
         if (!collection) {
@@ -129,7 +128,7 @@ export class CollectionService {
         const { appIds, ...updateData } = dto;
 
         if (appIds !== undefined) {
-            await this.validateAppOwnership(appIds, user.id);
+            await this.validateAppSelection(appIds, user.id, collection.apps);
         }
 
         await this.collectionRepository.update(id, updateData);
@@ -208,7 +207,7 @@ export class CollectionService {
         return qb;
     }
 
-    private async validateAppOwnership(appIds: string[], userId: string): Promise<void> {
+    private async validateAppSelection(appIds: string[], userId: string, existingApps: App[] = []): Promise<void> {
         const user = await this.manager.getRepository(User).findOne({ where: { id: userId } });
         if (!user) throw new BadRequestException("User not found");
 
@@ -229,6 +228,11 @@ export class CollectionService {
                         .join(", ")} are not yours.`
                 );
             }
+        }
+
+        const existingIds = new Set(existingApps.map(app => app.id));
+        if (apps.some(app => app.status !== AppStatus.PUBLISHED && !existingIds.has(app.id))) {
+            throw new BadRequestException("Only published apps can be added to a collection");
         }
     }
 

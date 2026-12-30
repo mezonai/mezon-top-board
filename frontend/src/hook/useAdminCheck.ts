@@ -10,23 +10,12 @@ const useAdminCheck = () => {
   const navigate = useNavigate()
   const { userInfo } = useSelector<RootState, IUserStore>((s) => s.user)
 
-  const checkAdmin = () => {
+  useEffect(() => {
     if (userInfo.id && userInfo.role !== Role.ADMIN) {
       toast.warning('You do not have permission to access this page.')
       navigate('/')
-      return false
     }
-
-    return true
-  }
-
-  useEffect(() => {
-    checkAdmin();
-  }, [checkAdmin])
-
-  return {
-    checkAdmin
-  }
+  }, [userInfo.id, userInfo.role, navigate])
 }
 
 export default useAdminCheck

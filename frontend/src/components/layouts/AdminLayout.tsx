@@ -4,7 +4,6 @@ import { adminRoutePaths } from '@app/navigation/adminRoutePaths'
 import { Breadcrumb, Layout, Menu } from 'antd'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import styles from './AdminLayout.module.scss'; // Import the styles
-import { useEffect } from 'react'
 import useAdminCheck from '@app/hook/useAdminCheck'
 import { useTheme } from '@app/hook/useTheme'
 import { cn } from '@app/utils/cn'
@@ -17,11 +16,8 @@ function AdminLayout() {
   const pathSnippets = location.pathname.split('/').filter((i) => i)
   const { theme } = useTheme()
 
-  const { checkAdmin } = useAdminCheck()
+  useAdminCheck()
   useAuthRedirect()
-  useEffect(() => {
-    checkAdmin()
-  }, [])
 
   return (
     <Layout className="h-screen bg-body overflow-hidden">

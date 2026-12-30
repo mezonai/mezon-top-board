@@ -13,7 +13,7 @@ const CollectionsPage = () => {
 
     const { data, isLoading } = useSearchCollectionsQuery(
         { pageNumber: 1, pageSize: 100 },
-        { refetchOnMountOrArgChange: true }
+        { refetchOnMountOrArgChange: true, refetchOnFocus: true }
     );
 
     const collections = useMemo(() => data?.data ?? [], [data]);
