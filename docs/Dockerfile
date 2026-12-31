@@ -2,11 +2,9 @@
 
 # Stage 1: Base image.
 ## Start with a base image containing NodeJS so we can build Docusaurus.
-FROM node:lts AS base
+FROM node:22 AS base
 ## Disable colour output from yarn to make logs easier to read.
 ENV FORCE_COLOR=0
-## Enable corepack.
-RUN corepack enable
 ## Set the working directory to `/opt/docusaurus`.
 WORKDIR /opt/docusaurus
 
@@ -16,8 +14,8 @@ FROM base AS prod
 WORKDIR /opt/docusaurus
 ## Copy over the source code.
 COPY . /opt/docusaurus/
-## Install dependencies with `--immutable` to ensure reproducibility.
-RUN yarn install --immutable
+## Install dependencies with `--frozen-lockfile` to ensure reproducibility.
+RUN yarn install --frozen-lockfile
 ## Build the static site.
 RUN yarn build
 
