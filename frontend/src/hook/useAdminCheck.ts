@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { RootState } from '@app/store'
 import { IUserStore } from '@app/store/user'
 import { useSelector } from 'react-redux'
@@ -10,12 +9,19 @@ const useAdminCheck = () => {
   const navigate = useNavigate()
   const { userInfo } = useSelector<RootState, IUserStore>((s) => s.user)
 
-  useEffect(() => {
+  const checkAdmin = () => {
     if (userInfo.id && userInfo.role !== Role.ADMIN) {
       toast.warning('You do not have permission to access this page.')
       navigate('/')
+      return false
     }
-  }, [userInfo.id, userInfo.role, navigate])
+
+    return true
+  }
+
+  return {
+    checkAdmin
+  }
 }
 
 export default useAdminCheck
